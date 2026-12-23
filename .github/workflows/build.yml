@@ -1,0 +1,33 @@
+name: Build app
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APP_ID: com.yourname.giggledeck
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - name: Build
+        run: |
+          unzip -q GiggleDeck-project.zip
+          cd giggle
+          sed -i "s/applicationId \"com.giggledeck.app\"/applicationId \"$APP_ID\"/" app/build.gradle
+          gradle assembleDebug
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+            gradle bundleRelease
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-files
+          path: giggle/app/build/outputs/**/*.a?b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk
+          path: giggle/app/build/outputs/apk/debug/*.apk
