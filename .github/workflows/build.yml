@@ -4,7 +4,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_ID: com.belugaz.giggledeck
+      APP_ID: com.beluga.giggledeck
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
@@ -15,8 +15,10 @@ jobs:
         with: { gradle-version: "8.13" }
       - name: Build
         run: |
-          unzip -q GiggleDeck-project.zip
-          cd giggle
+          unzip -qo GiggleDeck-project.zip
+          FOUND=$(find . -name settings.gradle | head -1)
+          if [ -z "$FOUND" ]; then echo "settings.gradle missing"; find . -type f; exit 1; fi
+          cd "$(dirname "$FOUND")"
           sed -i "s/applicationId \"com.giggledeck.app\"/applicationId \"$APP_ID\"/" app/build.gradle
           gradle assembleDebug
           if [ -n "$KEYSTORE_BASE64" ]; then
@@ -25,9 +27,9 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: app-files
-          path: giggle/app/build/outputs/**/*.a?b
+          name: playstore-aab
+          path: "**/build/outputs/bundle/release/*.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
-          path: giggle/app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
